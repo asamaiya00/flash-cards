@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
+import { shadcn } from "@clerk/ui/themes";
 import { Poppins } from "next/font/google";
 import { HeaderAuth } from "./auth-ui";
 import "./globals.css";
@@ -30,7 +31,12 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-full bg-background text-foreground"
       >
-        <ClerkProvider dynamic>
+        <ClerkProvider
+          dynamic
+          appearance={{
+            theme: shadcn,
+          }}
+        >
           <div className="flex min-h-full flex-col">
             <header className="border-b border-border/80 bg-background/95 backdrop-blur">
               <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">

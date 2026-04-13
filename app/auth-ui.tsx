@@ -7,6 +7,7 @@ import {
   useAuth,
   useUser,
 } from "@clerk/nextjs";
+import { Button } from "@/components/ui/button";
 
 export function HeaderAuth() {
   const { isLoaded, userId } = useAuth();
@@ -29,21 +30,15 @@ export function HeaderAuth() {
   return (
     <>
       <SignInButton mode="modal">
-        <button
-          type="button"
-          className="inline-flex h-10 items-center justify-center rounded-full border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-        >
+        <Button type="button" variant="outline" size="lg" className="rounded-full px-4">
           Sign in
-        </button>
+        </Button>
       </SignInButton>
 
       <SignUpButton mode="modal">
-        <button
-          type="button"
-          className="inline-flex h-10 items-center justify-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-colors hover:bg-foreground/90"
-        >
+        <Button type="button" size="lg" className="rounded-full px-4">
           Sign up
-        </button>
+        </Button>
       </SignUpButton>
     </>
   );
