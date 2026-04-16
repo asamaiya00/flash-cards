@@ -1,0 +1,32 @@
+---
+description: Use server components for reads and server actions with Zod for writes
+alwaysApply: true
+---
+
+# Server Data Flow And Validation
+
+- Retrieve data only in server components or other server-only code. Do not fetch user or database data directly in client components.
+- Perform inserts, updates, and deletes only through server actions.
+- Validate all external or user-provided data with Zod before using it.
+- Server action inputs must be plain typed objects, not `FormData`.
+- Define a Zod schema first, infer the TypeScript type from it, and validate the incoming payload inside the server action.
+- Pass only validated and typed data into database calls and business logic.
+
+```ts
+// Good
+const createDeckSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().optional(),
+});
+
+type CreateDeckInput = z.infer<typeof createDeckSchema>;
+
+export async function createDeck(input: CreateDeckInput) {
+  "use server";
+  const parsed = createDeckSchema.parse(input);
+  return db.insert(decks).values(parsed);
+}
+
+// Avoid
+export async function createDeck(formData: FormData) {}
+```

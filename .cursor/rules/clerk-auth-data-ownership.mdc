@@ -1,0 +1,32 @@
+---
+description: Use Clerk auth and enforce per-user data access on the server
+alwaysApply: true
+---
+
+# Clerk Auth And Data Ownership
+
+- Use Clerk for authentication. Do not add custom auth or session logic unless the user explicitly asks.
+- Perform authentication and authorization in server components, server actions, route handlers, and other server-only code.
+- Read the authenticated user from Clerk's server-side helpers. Never trust a client-provided `userId`, owner id, or access flag.
+- Every query and mutation must be scoped to the authenticated user or to a resource already proven to belong to that user.
+- Update and delete flows must verify ownership before changing data, not only when loading it.
+- Prefer server components for loading user-specific data and server actions for user-triggered writes.
+- Keep access-control logic off the client. Client components may render UI, but they must not decide what data a user can access.
+
+```ts
+// Good
+"use server";
+
+import { auth } from "@clerk/nextjs/server";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { decks } from "@/lib/schema";
+
+const { userId } = await auth();
+if (!userId) throw new Error("Unauthorized");
+
+await db.select().from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+
+// Avoid
+await db.select().from(decks).where(eq(decks.id, deckId));
+```

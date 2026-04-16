@@ -1,0 +1,25 @@
+---
+description: Prefer drizzle-orm for all database access and schema work
+alwaysApply: true
+---
+
+# Use Drizzle ORM For Database Work
+
+- Use `drizzle-orm` for database reads, writes, filters, joins, transactions, and mutations.
+- Use the shared database client in `lib/db.ts` and schema objects from `lib/schema.ts` instead of introducing a second query layer.
+- Prefer Drizzle query builders and typed helpers over raw SQL for routine application code.
+- For schema changes, update the Drizzle schema and use the Drizzle migration or push workflow instead of making manual database edits first.
+- Do not add Prisma, Knex, direct `postgres` query calls, or other ORM/query abstractions unless the user explicitly asks for them.
+- If raw SQL is truly necessary for a database-specific feature or performance edge case, keep it isolated and add a short note explaining why Drizzle was not sufficient.
+
+```ts
+// Good
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { cards } from "@/lib/schema";
+
+await db.select().from(cards).where(eq(cards.deckId, deckId));
+
+// Avoid
+await db.execute("select * from cards where deck_id = $1", [deckId]);
+```
