@@ -8,6 +8,53 @@ import {
   useUser,
 } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const DASHBOARD_URL = "/dashboard";
+
+type AuthButtonsProps = {
+  className?: string;
+  buttonClassName?: string;
+};
+
+function AuthButtons({ className, buttonClassName }: AuthButtonsProps) {
+  return (
+    <div className={cn("flex items-center gap-3", className)}>
+      <SignInButton
+        mode="modal"
+        forceRedirectUrl={DASHBOARD_URL}
+        fallbackRedirectUrl={DASHBOARD_URL}
+        signUpForceRedirectUrl={DASHBOARD_URL}
+        signUpFallbackRedirectUrl={DASHBOARD_URL}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className={cn("rounded-full px-4", buttonClassName)}
+        >
+          Sign in
+        </Button>
+      </SignInButton>
+
+      <SignUpButton
+        mode="modal"
+        forceRedirectUrl={DASHBOARD_URL}
+        fallbackRedirectUrl={DASHBOARD_URL}
+        signInForceRedirectUrl={DASHBOARD_URL}
+        signInFallbackRedirectUrl={DASHBOARD_URL}
+      >
+        <Button
+          type="button"
+          size="lg"
+          className={cn("rounded-full px-4", buttonClassName)}
+        >
+          Sign up
+        </Button>
+      </SignUpButton>
+    </div>
+  );
+}
 
 export function HeaderAuth() {
   const { isLoaded, userId } = useAuth();
@@ -28,19 +75,16 @@ export function HeaderAuth() {
   }
 
   return (
-    <>
-      <SignInButton mode="modal">
-        <Button type="button" variant="outline" size="lg" className="rounded-full px-4">
-          Sign in
-        </Button>
-      </SignInButton>
+    <AuthButtons />
+  );
+}
 
-      <SignUpButton mode="modal">
-        <Button type="button" size="lg" className="rounded-full px-4">
-          Sign up
-        </Button>
-      </SignUpButton>
-    </>
+export function HomePageAuthButtons() {
+  return (
+    <AuthButtons
+      className="flex-col sm:flex-row"
+      buttonClassName="h-11 px-6 text-base sm:px-8"
+    />
   );
 }
 
