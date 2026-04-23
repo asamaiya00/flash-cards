@@ -29,7 +29,7 @@ export default function RootLayout({
     >
       <body
         suppressHydrationWarning
-        className="min-h-full bg-background text-foreground"
+        className="bg-background text-foreground"
       >
         <ClerkProvider
           dynamic
@@ -37,7 +37,7 @@ export default function RootLayout({
             theme: shadcn,
           }}
         >
-          <div className="flex min-h-full flex-col">
+          <div className="flex min-h-dvh flex-col">
             <header className="border-b border-border/80 bg-background/95 backdrop-blur">
               <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
                 <div className="min-w-0">
