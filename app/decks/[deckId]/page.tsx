@@ -1,0 +1,264 @@
+import { auth } from "@clerk/nextjs/server";
+import { and, asc, eq } from "drizzle-orm";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+
+import { CardEditorDialog } from "@/components/card-editor-dialog";
+import { DeckEditorDialog } from "@/components/deck-editor-dialog";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { db } from "@/lib/db";
+import { cards, decks } from "@/lib/schema";
+
+type DeckPageProps = {
+  params: Promise<{
+    deckId: string;
+  }>;
+};
+
+function formatDate(date: Date | string | null) {
+  if (!date) {
+    return "just now";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(date));
+}
+
+export default async function DeckPage({ params }: DeckPageProps) {
+  const { userId } = await auth();
+
+  if (!userId) {
+    redirect("/");
+  }
+
+  const { deckId } = await params;
+  const [deck] = await db
+    .select({
+      id: decks.id,
+      title: decks.title,
+      description: decks.description,
+      createdAt: decks.createdAt,
+    })
+    .from(decks)
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
+    .limit(1);
+
+  if (!deck) {
+    notFound();
+  }
+
+  const deckCards = await db
+    .select({
+      id: cards.id,
+      front: cards.front,
+      back: cards.back,
+      position: cards.position,
+      createdAt: cards.createdAt,
+    })
+    .from(cards)
+    .where(eq(cards.deckId, deck.id))
+    .orderBy(asc(cards.position), asc(cards.createdAt));
+
+  const firstCard = deckCards[0];
+  const lastCard = deckCards[deckCards.length - 1];
+
+  return (
+    <main className="flex-1 bg-zinc-50 dark:bg-black">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
+        <div className="flex flex-col gap-5">
+          <Link
+            href="/dashboard"
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              "w-fit rounded-full px-3",
+            )}
+          >
+            <ArrowLeft />
+            Back to dashboard
+          </Link>
+
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="space-y-4">
+              <p className="text-sm font-medium uppercase tracking-[0.24em] text-muted-foreground">
+                Deck
+              </p>
+              <div className="space-y-2">
+                <h1 className="max-w-4xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+                  {deck.title}
+                </h1>
+                <p className="max-w-3xl text-lg leading-8 text-muted-foreground">
+                  {deck.description?.trim() ||
+                    "This deck does not have a description yet. Add one so it is easier to recognize from your dashboard."}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <DeckEditorDialog
+                deckId={deck.id}
+                initialTitle={deck.title}
+                initialDescription={deck.description}
+                buttonClassName="rounded-full"
+              />
+              <CardEditorDialog
+                deckId={deck.id}
+                buttonLabel="Add new card"
+                buttonClassName="rounded-full px-5"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card>
+            <CardHeader>
+              <CardDescription>Total cards</CardDescription>
+              <CardTitle className="text-3xl">{deckCards.length}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {deckCards.length === 0
+                  ? "Add your first card to start studying this deck."
+                  : `${deckCards.length} card${deckCards.length === 1 ? "" : "s"} are ready in this deck.`}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Created</CardDescription>
+              <CardTitle className="text-3xl">
+                {formatDate(deck.createdAt)}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {firstCard
+                  ? `First card added on ${formatDate(firstCard.createdAt)}.`
+                  : "No cards yet, so this deck is still waiting for its first prompt."}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Latest activity</CardDescription>
+              <CardTitle className="text-3xl">
+                {lastCard ? `Card ${lastCard.position + 1}` : "No cards yet"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {lastCard
+                  ? `Most recent card created on ${formatDate(lastCard.createdAt)}.`
+                  : "Add a card to begin building your review set."}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="bg-card/95">
+          <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <CardTitle>Cards</CardTitle>
+              <CardDescription>
+                Review the prompts and answers already in this deck, then edit
+                or expand them whenever you need.
+              </CardDescription>
+            </div>
+
+            {deckCards.length > 0 ? (
+              <CardEditorDialog
+                deckId={deck.id}
+                buttonVariant="outline"
+                buttonSize="default"
+                buttonLabel="Add new card"
+                buttonClassName="rounded-full"
+              />
+            ) : null}
+          </CardHeader>
+
+          <CardContent>
+            {deckCards.length === 0 ? (
+              <div className="flex flex-col items-start gap-4 rounded-[1.5rem] border border-dashed border-border/80 bg-background/70 p-8">
+                <div className="space-y-2">
+                  <h2 className="text-2xl font-semibold tracking-tight">
+                    No cards yet
+                  </h2>
+                  <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+                    Add your first card to start turning this deck into a study
+                    session.
+                  </p>
+                </div>
+
+                <CardEditorDialog
+                  deckId={deck.id}
+                  buttonLabel="Add your first card"
+                  buttonClassName="rounded-full px-5"
+                />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {deckCards.map((card) => (
+                  <section
+                    key={card.id}
+                    className="rounded-[1.5rem] border border-border/70 bg-background/80 p-5"
+                  >
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="grid flex-1 gap-4 md:grid-cols-2">
+                        <div className="space-y-2">
+                          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                            Front
+                          </p>
+                          <p className="text-sm leading-7 text-foreground">
+                            {card.front}
+                          </p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                            Back
+                          </p>
+                          <p className="text-sm leading-7 text-foreground">
+                            {card.back}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2 lg:flex-col lg:items-end">
+                        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                          Card {card.position + 1}
+                        </span>
+                        <CardEditorDialog
+                          deckId={deck.id}
+                          card={{
+                            id: card.id,
+                            front: card.front,
+                            back: card.back,
+                          }}
+                          buttonClassName="rounded-full"
+                        />
+                      </div>
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
+}

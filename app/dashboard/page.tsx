@@ -1,8 +1,10 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { count, desc, eq } from "drizzle-orm";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { NewDeckDialog } from "@/components/new-deck-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -12,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { db } from "@/lib/db";
 import { cards, decks } from "@/lib/schema";
+import { cn } from "@/lib/utils";
 
 function formatDate(date: Date | string | null) {
   if (!date) {
@@ -192,6 +195,15 @@ export default async function DashboardPage() {
                           ? "Ready for your first card"
                           : "Ready to review"}
                       </span>
+                      <Link
+                        href={`/decks/${deck.id}`}
+                        className={cn(
+                          buttonVariants({ variant: "outline", size: "sm" }),
+                          "mt-2 rounded-full",
+                        )}
+                      >
+                        Open deck
+                      </Link>
                     </div>
                   </section>
                 ))}
