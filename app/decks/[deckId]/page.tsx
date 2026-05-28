@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { CardEditorDialog } from "@/components/card-editor-dialog";
 import { DeckEditorDialog } from "@/components/deck-editor-dialog";
+import { DeleteDeckDialog } from "@/components/delete-deck-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -110,6 +111,11 @@ export default async function DeckPage({ params }: DeckPageProps) {
                 deckId={deck.id}
                 initialTitle={deck.title}
                 initialDescription={deck.description}
+                buttonClassName="rounded-full"
+              />
+              <DeleteDeckDialog
+                deckId={deck.id}
+                deckTitle={deck.title}
                 buttonClassName="rounded-full"
               />
               <CardEditorDialog

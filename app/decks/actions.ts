@@ -27,6 +27,10 @@ const updateDeckSchema = z.object({
   description: deckDescriptionSchema,
 });
 
+const deleteDeckSchema = z.object({
+  deckId: deckIdSchema,
+});
+
 const createCardSchema = z.object({
   deckId: deckIdSchema,
   front: z
@@ -56,6 +60,7 @@ type CardFieldErrors = {
 };
 
 export type UpdateDeckInput = z.input<typeof updateDeckSchema>;
+export type DeleteDeckInput = z.input<typeof deleteDeckSchema>;
 export type CreateCardInput = z.input<typeof createCardSchema>;
 export type UpdateCardInput = z.input<typeof updateCardSchema>;
 
@@ -67,6 +72,15 @@ export type DeckActionResult =
       status: "error";
       formError?: string;
       fieldErrors?: DeckFieldErrors;
+    };
+
+export type DeleteDeckActionResult =
+  | {
+      status: "success";
+    }
+  | {
+      status: "error";
+      formError?: string;
     };
 
 export type CardActionResult =
@@ -145,6 +159,47 @@ export async function updateDeck(
     return {
       status: "error",
       formError: "Unable to update this deck right now. Please try again.",
+    };
+  }
+
+  revalidateDeckViews(parsed.data.deckId);
+
+  return {
+    status: "success",
+  };
+}
+
+export async function deleteDeck(
+  input: DeleteDeckInput,
+): Promise<DeleteDeckActionResult> {
+  const userId = await requireUserId();
+  const parsed = deleteDeckSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      formError: "Deck not found.",
+    };
+  }
+
+  try {
+    const deletedDecks = await db
+      .delete(decks)
+      .where(and(eq(decks.id, parsed.data.deckId), eq(decks.userId, userId)))
+      .returning({
+        id: decks.id,
+      });
+
+    if (deletedDecks.length === 0) {
+      return {
+        status: "error",
+        formError: "Deck not found.",
+      };
+    }
+  } catch {
+    return {
+      status: "error",
+      formError: "Unable to delete this deck right now. Please try again.",
     };
   }
 
