@@ -1,11 +1,12 @@
 import { auth } from "@clerk/nextjs/server";
-import { and, asc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { CardEditorDialog } from "@/components/card-editor-dialog";
 import { DeckEditorDialog } from "@/components/deck-editor-dialog";
+import { DeleteCardDialog } from "@/components/delete-card-dialog";
 import { DeleteDeckDialog } from "@/components/delete-deck-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -67,13 +68,26 @@ export default async function DeckPage({ params }: DeckPageProps) {
       back: cards.back,
       position: cards.position,
       createdAt: cards.createdAt,
+      updatedAt: cards.updatedAt,
     })
     .from(cards)
     .where(eq(cards.deckId, deck.id))
-    .orderBy(asc(cards.position), asc(cards.createdAt));
+    .orderBy(desc(cards.updatedAt), desc(cards.createdAt));
 
-  const firstCard = deckCards[0];
-  const lastCard = deckCards[deckCards.length - 1];
+  const firstCreatedCard = deckCards.reduce<(typeof deckCards)[number] | null>(
+    (oldestCard, card) => {
+      if (!oldestCard) {
+        return card;
+      }
+
+      return new Date(card.createdAt).getTime() <
+        new Date(oldestCard.createdAt).getTime()
+        ? card
+        : oldestCard;
+    },
+    null,
+  );
+  const latestCard = deckCards[0];
 
   return (
     <main className="flex-1 bg-zinc-50 dark:bg-black">
@@ -151,8 +165,8 @@ export default async function DeckPage({ params }: DeckPageProps) {
             </CardHeader>
             <CardContent>
               <p className="text-sm leading-6 text-muted-foreground">
-                {firstCard
-                  ? `First card added on ${formatDate(firstCard.createdAt)}.`
+                {firstCreatedCard
+                  ? `First card added on ${formatDate(firstCreatedCard.createdAt)}.`
                   : "No cards yet, so this deck is still waiting for its first prompt."}
               </p>
             </CardContent>
@@ -162,13 +176,13 @@ export default async function DeckPage({ params }: DeckPageProps) {
             <CardHeader>
               <CardDescription>Latest activity</CardDescription>
               <CardTitle className="text-3xl">
-                {lastCard ? `Card ${lastCard.position + 1}` : "No cards yet"}
+                {latestCard ? `Card ${latestCard.position + 1}` : "No cards yet"}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm leading-6 text-muted-foreground">
-                {lastCard
-                  ? `Most recent card created on ${formatDate(lastCard.createdAt)}.`
+                {latestCard
+                  ? `Most recently updated on ${formatDate(latestCard.updatedAt)}.`
                   : "Add a card to begin building your review set."}
               </p>
             </CardContent>
@@ -256,6 +270,7 @@ export default async function DeckPage({ params }: DeckPageProps) {
                           }}
                           buttonClassName="rounded-full"
                         />
+                        <DeleteCardDialog deckId={deck.id} cardId={card.id} />
                       </div>
                     </div>
                   </section>

@@ -49,6 +49,11 @@ const updateCardSchema = createCardSchema.extend({
   cardId: z.string().trim().min(1, "Card not found."),
 });
 
+const deleteCardSchema = z.object({
+  deckId: deckIdSchema,
+  cardId: z.string().trim().min(1, "Card not found."),
+});
+
 type DeckFieldErrors = {
   title?: string;
   description?: string;
@@ -63,6 +68,7 @@ export type UpdateDeckInput = z.input<typeof updateDeckSchema>;
 export type DeleteDeckInput = z.input<typeof deleteDeckSchema>;
 export type CreateCardInput = z.input<typeof createCardSchema>;
 export type UpdateCardInput = z.input<typeof updateCardSchema>;
+export type DeleteCardInput = z.input<typeof deleteCardSchema>;
 
 export type DeckActionResult =
   | {
@@ -120,6 +126,15 @@ function revalidateDeckViews(deckId: string) {
   revalidatePath(`/decks/${deckId}`);
 }
 
+async function touchDeck(userId: string, deckId: string, updatedAt = new Date()) {
+  await db
+    .update(decks)
+    .set({
+      updatedAt,
+    })
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+}
+
 export async function updateDeck(
   input: UpdateDeckInput,
 ): Promise<DeckActionResult> {
@@ -153,6 +168,7 @@ export async function updateDeck(
       .set({
         title: parsed.data.title,
         description: parsed.data.description ?? null,
+        updatedAt: new Date(),
       })
       .where(and(eq(decks.id, parsed.data.deckId), eq(decks.userId, userId)));
   } catch {
@@ -238,6 +254,7 @@ export async function createCard(
   }
 
   try {
+    const now = new Date();
     const [lastCard] = await db
       .select({
         position: cards.position,
@@ -253,7 +270,10 @@ export async function createCard(
       front: parsed.data.front,
       back: parsed.data.back,
       position: (lastCard?.position ?? -1) + 1,
+      updatedAt: now,
     });
+
+    await touchDeck(userId, parsed.data.deckId, now);
   } catch {
     return {
       status: "error",
@@ -296,11 +316,13 @@ export async function updateCard(
   }
 
   try {
+    const now = new Date();
     const updatedCards = await db
       .update(cards)
       .set({
         front: parsed.data.front,
         back: parsed.data.back,
+        updatedAt: now,
       })
       .where(
         and(
@@ -318,10 +340,70 @@ export async function updateCard(
         formError: "Card not found.",
       };
     }
+
+    await touchDeck(userId, parsed.data.deckId, now);
   } catch {
     return {
       status: "error",
       formError: "Unable to update this card right now. Please try again.",
+    };
+  }
+
+  revalidateDeckViews(parsed.data.deckId);
+
+  return {
+    status: "success",
+  };
+}
+
+export async function deleteCard(
+  input: DeleteCardInput,
+): Promise<CardActionResult> {
+  const userId = await requireUserId();
+  const parsed = deleteCardSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      formError: "Card not found.",
+    };
+  }
+
+  const ownedDeck = await getOwnedDeck(userId, parsed.data.deckId);
+
+  if (!ownedDeck) {
+    return {
+      status: "error",
+      formError: "Deck not found.",
+    };
+  }
+
+  try {
+    const now = new Date();
+    const deletedCards = await db
+      .delete(cards)
+      .where(
+        and(
+          eq(cards.id, parsed.data.cardId),
+          eq(cards.deckId, parsed.data.deckId),
+        ),
+      )
+      .returning({
+        id: cards.id,
+      });
+
+    if (deletedCards.length === 0) {
+      return {
+        status: "error",
+        formError: "Card not found.",
+      };
+    }
+
+    await touchDeck(userId, parsed.data.deckId, now);
+  } catch {
+    return {
+      status: "error",
+      formError: "Unable to delete this card right now. Please try again.",
     };
   }
 

@@ -10,6 +10,9 @@ export const decks = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [index("decks_user_id_idx").on(table.userId)],
 );
@@ -25,6 +28,9 @@ export const cards = pgTable(
     back: text("back").notNull(),
     position: integer("position").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },

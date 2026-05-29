@@ -47,13 +47,20 @@ export default async function DashboardPage() {
       title: decks.title,
       description: decks.description,
       createdAt: decks.createdAt,
+      updatedAt: decks.updatedAt,
       cardCount: count(cards.id),
     })
     .from(decks)
     .leftJoin(cards, eq(cards.deckId, decks.id))
     .where(eq(decks.userId, userId))
-    .groupBy(decks.id, decks.title, decks.description, decks.createdAt)
-    .orderBy(desc(decks.createdAt));
+    .groupBy(
+      decks.id,
+      decks.title,
+      decks.description,
+      decks.createdAt,
+      decks.updatedAt,
+    )
+    .orderBy(desc(decks.updatedAt), desc(decks.createdAt));
   const userDecks = deckRows.map((deck) => ({
     ...deck,
     cardCount: Number(deck.cardCount),
@@ -62,7 +69,7 @@ export default async function DashboardPage() {
   const decksWithDescriptions = userDecks.filter((deck) =>
     deck.description?.trim(),
   ).length;
-  const newestDeck = userDecks[0];
+  const latestDeck = userDecks[0];
 
   return (
     <main className="flex-1 bg-zinc-50 dark:bg-black">
@@ -122,9 +129,9 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent>
               <p className="text-sm leading-6 text-muted-foreground">
-                {newestDeck
-                  ? `Newest deck: ${newestDeck.title}.`
-                  : "Your newest deck will show up here once you create one."}
+                {latestDeck
+                  ? `Latest update: ${latestDeck.title}.`
+                  : "Your latest deck will show up here once you create one."}
               </p>
             </CardContent>
           </Card>
@@ -189,7 +196,7 @@ export default async function DashboardPage() {
                     </div>
 
                     <div className="flex shrink-0 flex-col gap-1 text-sm text-muted-foreground sm:items-end">
-                      <span>Created {formatDate(deck.createdAt)}</span>
+                      <span>Updated {formatDate(deck.updatedAt)}</span>
                       <span>
                         {deck.cardCount === 0
                           ? "Ready for your first card"
