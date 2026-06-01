@@ -73,7 +73,7 @@ export function DeleteCardDialog({ deckId, cardId }: DeleteCardDialogProps) {
         }
       >
         <Trash2 />
-        Delete card
+        Delete
       </DialogTrigger>
 
       <DialogContent>
@@ -107,7 +107,7 @@ export function DeleteCardDialog({ deckId, cardId }: DeleteCardDialogProps) {
               disabled={pending}
               onClick={handleDelete}
             >
-              {pending ? "Deleting..." : "Delete card"}
+              {pending ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
         </div>

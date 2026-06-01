@@ -19,12 +19,14 @@ import {
 type DeleteDeckDialogProps = {
   deckId: string;
   deckTitle: string;
+  buttonLabel?: string;
   buttonClassName?: string;
 };
 
 export function DeleteDeckDialog({
   deckId,
   deckTitle,
+  buttonLabel = "Delete",
   buttonClassName,
 }: DeleteDeckDialogProps) {
   const router = useRouter();
@@ -78,7 +80,7 @@ export function DeleteDeckDialog({
         }
       >
         <Trash2 />
-        Delete deck
+        {buttonLabel}
       </DialogTrigger>
 
       <DialogContent>

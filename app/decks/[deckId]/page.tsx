@@ -106,9 +106,6 @@ export default async function DeckPage({ params }: DeckPageProps) {
 
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="space-y-4">
-              <p className="text-sm font-medium uppercase tracking-[0.24em] text-muted-foreground">
-                Deck
-              </p>
               <div className="space-y-2">
                 <h1 className="max-w-4xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
                   {deck.title}
@@ -125,17 +122,14 @@ export default async function DeckPage({ params }: DeckPageProps) {
                 deckId={deck.id}
                 initialTitle={deck.title}
                 initialDescription={deck.description}
+                buttonLabel="Edit"
                 buttonClassName="rounded-full"
               />
               <DeleteDeckDialog
                 deckId={deck.id}
                 deckTitle={deck.title}
+                buttonLabel="Delete"
                 buttonClassName="rounded-full"
-              />
-              <CardEditorDialog
-                deckId={deck.id}
-                buttonLabel="Add new card"
-                buttonClassName="rounded-full px-5"
               />
             </div>
           </div>
@@ -190,7 +184,7 @@ export default async function DeckPage({ params }: DeckPageProps) {
         </div>
 
         <Card className="bg-card/95">
-          <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between pb-4">
             <div className="space-y-1">
               <CardTitle>Cards</CardTitle>
               <CardDescription>
@@ -230,37 +224,17 @@ export default async function DeckPage({ params }: DeckPageProps) {
                 />
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {deckCards.map((card) => (
                   <section
                     key={card.id}
-                    className="rounded-[1.5rem] border border-border/70 bg-background/80 p-5"
+                    className="flex h-full flex-col gap-4 rounded-[1.5rem] border border-border/70 bg-background/80 p-5"
                   >
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                      <div className="grid flex-1 gap-4 md:grid-cols-2">
-                        <div className="space-y-2">
-                          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                            Front
-                          </p>
-                          <p className="text-sm leading-7 text-foreground">
-                            {card.front}
-                          </p>
-                        </div>
-
-                        <div className="space-y-2">
-                          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                            Back
-                          </p>
-                          <p className="text-sm leading-7 text-foreground">
-                            {card.back}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-2 lg:flex-col lg:items-end">
-                        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                          Card {card.position + 1}
-                        </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                        Card {card.position + 1}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
                         <CardEditorDialog
                           deckId={deck.id}
                           card={{
@@ -268,9 +242,30 @@ export default async function DeckPage({ params }: DeckPageProps) {
                             front: card.front,
                             back: card.back,
                           }}
+                          buttonLabel="Edit"
                           buttonClassName="rounded-full"
                         />
                         <DeleteCardDialog deckId={deck.id} cardId={card.id} />
+                      </div>
+                    </div>
+
+                    <div className="grid flex-1 gap-4">
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                          Front
+                        </p>
+                        <p className="text-sm leading-7 text-foreground">
+                          {card.front}
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                          Back
+                        </p>
+                        <p className="text-sm leading-7 text-foreground">
+                          {card.back}
+                        </p>
                       </div>
                     </div>
                   </section>
