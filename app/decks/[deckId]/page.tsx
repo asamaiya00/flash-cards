@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { and, desc, eq } from "drizzle-orm";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -118,6 +118,18 @@ export default async function DeckPage({ params }: DeckPageProps) {
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
+              {deckCards.length > 0 ? (
+                <Link
+                  href={`/decks/${deck.id}/study`}
+                  className={cn(
+                    buttonVariants({ variant: "default" }),
+                    "rounded-full",
+                  )}
+                >
+                  <GraduationCap />
+                  Study
+                </Link>
+              ) : null}
               <DeckEditorDialog
                 deckId={deck.id}
                 initialTitle={deck.title}
@@ -188,7 +200,7 @@ export default async function DeckPage({ params }: DeckPageProps) {
             <div className="space-y-1">
               <CardTitle>Cards</CardTitle>
               <CardDescription>
-                Review the prompts and answers already in this deck, then edit
+                Review the prompts and answers already in this deck, study them,
                 or expand them whenever you need.
               </CardDescription>
             </div>
