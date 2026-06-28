@@ -1,6 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HomePageAuthButtons } from "./auth-ui";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default async function Home() {
   const { userId } = await auth();
@@ -26,8 +29,17 @@ export default async function Home() {
           </p>
         </div>
 
-        <div className="mt-10 flex justify-center sm:justify-start">
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <HomePageAuthButtons />
+          <Link
+            href="/pricing"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "lg" }),
+              "h-11 rounded-full px-6 text-base sm:px-8",
+            )}
+          >
+            View pricing
+          </Link>
         </div>
       </div>
     </main>

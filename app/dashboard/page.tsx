@@ -4,6 +4,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { NewDeckDialog } from "@/components/new-deck-dialog";
+import {
+  BILLING_PLAN_SLUGS,
+  FREE_DECK_LIMIT,
+  canCreateDeck,
+  getBillingPlanName,
+  getCurrentBillingPlan,
+} from "@/lib/billing";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -29,7 +36,7 @@ function formatDate(date: Date | string | null) {
 }
 
 export default async function DashboardPage() {
-  const { userId } = await auth();
+  const { has, userId } = await auth();
 
   if (!userId) {
     redirect("/");
@@ -70,6 +77,9 @@ export default async function DashboardPage() {
     deck.description?.trim(),
   ).length;
   const latestDeck = userDecks[0];
+  const currentPlan = getCurrentBillingPlan(has);
+  const isPro = currentPlan === BILLING_PLAN_SLUGS.pro;
+  const userCanCreateDeck = canCreateDeck(has, userDecks.length);
 
   return (
     <main className="flex-1 bg-zinc-50 dark:bg-black">
@@ -90,10 +100,13 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <NewDeckDialog buttonClassName="rounded-full px-5" />
+          <NewDeckDialog
+            canCreateDeck={userCanCreateDeck}
+            buttonClassName="rounded-full px-5"
+          />
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Card>
             <CardHeader>
               <CardDescription>Total decks</CardDescription>
@@ -103,7 +116,9 @@ export default async function DashboardPage() {
               <p className="text-sm leading-6 text-muted-foreground">
                 {userDecks.length === 0
                   ? "You have not created any decks yet."
-                  : `Your study library is spread across ${userDecks.length} deck${userDecks.length === 1 ? "" : "s"}.`}
+                  : isPro
+                    ? `Your study library is spread across ${userDecks.length} deck${userDecks.length === 1 ? "" : "s"}.`
+                    : `${userDecks.length} of ${FREE_DECK_LIMIT} decks on your Free plan.`}
               </p>
             </CardContent>
           </Card>
@@ -135,6 +150,33 @@ export default async function DashboardPage() {
               </p>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Plan</CardDescription>
+              <CardTitle className="text-3xl">
+                {getBillingPlanName(currentPlan)}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {isPro
+                    ? "Unlimited decks included with Pro."
+                    : `${userDecks.length} of ${FREE_DECK_LIMIT} decks used on Free.`}
+                </p>
+                <Link
+                  href="/pricing"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "rounded-full",
+                  )}
+                >
+                  {isPro ? "Manage plan" : "Upgrade"}
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <Card className="bg-card/95">
@@ -149,6 +191,7 @@ export default async function DashboardPage() {
 
             {userDecks.length > 0 ? (
               <NewDeckDialog
+                canCreateDeck={userCanCreateDeck}
                 buttonVariant="outline"
                 buttonSize="default"
                 buttonClassName="rounded-full"
@@ -170,6 +213,7 @@ export default async function DashboardPage() {
                 </div>
 
                 <NewDeckDialog
+                  canCreateDeck={userCanCreateDeck}
                   buttonLabel="Add your first deck"
                   buttonClassName="rounded-full px-5"
                 />

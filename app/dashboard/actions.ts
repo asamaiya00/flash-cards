@@ -1,10 +1,12 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
+import { count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { canCreateDeck, FREE_DECK_LIMIT } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { decks } from "@/lib/schema";
 
@@ -40,7 +42,7 @@ export type CreateDeckResult =
 export async function createDeck(
   input: CreateDeckInput,
 ): Promise<CreateDeckResult> {
-  const { userId } = await auth();
+  const { has, userId } = await auth();
 
   if (!userId) {
     redirect("/");
@@ -57,6 +59,18 @@ export async function createDeck(
         title: fieldErrors.title?.[0],
         description: fieldErrors.description?.[0],
       },
+    };
+  }
+
+  const [{ deckCount }] = await db
+    .select({ deckCount: count() })
+    .from(decks)
+    .where(eq(decks.userId, userId));
+
+  if (!canCreateDeck(has, Number(deckCount))) {
+    return {
+      status: "error",
+      formError: `Free accounts can create up to ${FREE_DECK_LIMIT} decks. Upgrade to Pro for unlimited decks.`,
     };
   }
 

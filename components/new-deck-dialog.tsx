@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { createDeck } from "@/app/dashboard/actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -17,8 +18,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 type NewDeckDialogProps = {
+  canCreateDeck?: boolean;
   buttonLabel?: string;
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
   buttonSize?: React.ComponentProps<typeof Button>["size"];
@@ -31,6 +34,7 @@ type FieldErrors = {
 };
 
 export function NewDeckDialog({
+  canCreateDeck = true,
   buttonLabel = "Add new deck",
   buttonVariant = "default",
   buttonSize = "lg",
@@ -91,6 +95,20 @@ export function NewDeckDialog({
       })();
     });
   };
+
+  if (!canCreateDeck) {
+    return (
+      <Link
+        href="/pricing"
+        className={cn(
+          buttonVariants({ variant: buttonVariant, size: buttonSize }),
+          buttonClassName,
+        )}
+      >
+        Upgrade for more decks
+      </Link>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

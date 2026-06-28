@@ -7,7 +7,12 @@ import {
   useAuth,
   useUser,
 } from "@clerk/nextjs";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import {
+  BILLING_PLAN_SLUGS,
+  getBillingPlanName,
+} from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 const DASHBOARD_URL = "/dashboard";
@@ -57,7 +62,7 @@ function AuthButtons({ className, buttonClassName }: AuthButtonsProps) {
 }
 
 export function HeaderAuth() {
-  const { isLoaded, userId } = useAuth();
+  const { has, isLoaded, userId } = useAuth();
 
   if (!isLoaded) {
     return (
@@ -66,9 +71,18 @@ export function HeaderAuth() {
   }
 
   if (userId) {
+    const currentPlan = has?.({ plan: BILLING_PLAN_SLUGS.pro })
+      ? BILLING_PLAN_SLUGS.pro
+      : BILLING_PLAN_SLUGS.free;
+
     return (
       <div className="flex items-center gap-3">
-        <span className="text-sm text-muted-foreground">Signed in</span>
+        <Link
+          href="/pricing"
+          className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {getBillingPlanName(currentPlan)}
+        </Link>
         <UserButton />
       </div>
     );
